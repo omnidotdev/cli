@@ -206,7 +206,9 @@ mod tests {
 
         let registry = SkillRegistry::discover(dir.path());
 
-        assert_eq!(registry.all().len(), 2);
+        // discover also merges global skill dirs (~/.config/omni/skill, ~/.claude/skills),
+        // so assert the project-local skills are found rather than an exact count that
+        // breaks on any machine that has global skills installed
         assert!(registry.contains("test-skill"));
         assert!(registry.contains("another-skill"));
     }
