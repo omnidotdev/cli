@@ -86,31 +86,10 @@ pub fn lookup_pricing(model: &str, provider: &str) -> TokenPricing {
             output_per_mtok: 5.0,
         };
     }
-    if model_lower.contains("opus-4") || model_lower.contains("opus4") {
-        return TokenPricing {
-            input_per_mtok: 15.0,
-            output_per_mtok: 75.0,
-        };
-    }
+    // Claude Opus 4 and 4.1, Haiku 3 and 3.5, and Sonnet 3.x are retired, so they
+    // have no rows, see https://platform.claude.com/docs/en/about-claude/model-deprecations
+    // Sonnet 4.6 (Sonnet 4 and 4.5 are retired)
     if model_lower.contains("sonnet-4") || model_lower.contains("sonnet4") {
-        return TokenPricing {
-            input_per_mtok: 3.0,
-            output_per_mtok: 15.0,
-        };
-    }
-    if model_lower.contains("3-5-haiku")
-        || model_lower.contains("3.5-haiku")
-        || model_lower.contains("haiku-3")
-    {
-        return TokenPricing {
-            input_per_mtok: 0.80,
-            output_per_mtok: 4.0,
-        };
-    }
-    if model_lower.contains("3-5-sonnet")
-        || model_lower.contains("3.5-sonnet")
-        || model_lower.contains("sonnet-3")
-    {
         return TokenPricing {
             input_per_mtok: 3.0,
             output_per_mtok: 15.0,
@@ -118,34 +97,26 @@ pub fn lookup_pricing(model: &str, provider: &str) -> TokenPricing {
     }
 
     // OpenAI
-    if model_lower.starts_with("o4-mini") {
+    // o1, o1-mini, o3-mini, o4-mini, and gpt-4-turbo are retired and replaced by
+    // gpt-5.6-sol and gpt-5.6-terra, see https://developers.openai.com/api/docs/deprecations
+    // Standard short-context rates from https://developers.openai.com/api/docs/pricing
+    if model_lower.starts_with("gpt-5.6-sol") {
         return TokenPricing {
-            input_per_mtok: 1.10,
-            output_per_mtok: 4.40,
+            input_per_mtok: 4.0,
+            output_per_mtok: 20.0,
         };
     }
-    if model_lower.starts_with("o3-mini") {
+    if model_lower.starts_with("gpt-5.6-terra") {
         return TokenPricing {
-            input_per_mtok: 1.10,
-            output_per_mtok: 4.40,
-        };
-    }
-    if model_lower.starts_with("o3") {
-        return TokenPricing {
-            input_per_mtok: 10.0,
-            output_per_mtok: 40.0,
-        };
-    }
-    if model_lower.starts_with("o1-mini") {
-        return TokenPricing {
-            input_per_mtok: 3.0,
+            input_per_mtok: 2.0,
             output_per_mtok: 12.0,
         };
     }
-    if model_lower.starts_with("o1") {
+    // o3 itself is still offered, but o3-mini is retired
+    if model_lower.starts_with("o3") && !model_lower.starts_with("o3-mini") {
         return TokenPricing {
-            input_per_mtok: 15.0,
-            output_per_mtok: 60.0,
+            input_per_mtok: 10.0,
+            output_per_mtok: 40.0,
         };
     }
     if model_lower.starts_with("gpt-4o-mini") {
@@ -160,24 +131,35 @@ pub fn lookup_pricing(model: &str, provider: &str) -> TokenPricing {
             output_per_mtok: 10.0,
         };
     }
-    if model_lower.starts_with("gpt-4-turbo") {
-        return TokenPricing {
-            input_per_mtok: 10.0,
-            output_per_mtok: 30.0,
-        };
-    }
 
     // Google
-    if model_lower.contains("gemini") && model_lower.contains("flash") {
+    // Gemini 1.5, 2.0, and 2.5 are retired for the 3.x models below, see
+    // https://aistudio.google.com/docs/deprecations
+    // Standard paid rates from https://aistudio.google.com/docs/pricing
+    if model_lower.contains("gemini-3.1-flash-lite") {
         return TokenPricing {
-            input_per_mtok: 0.075,
-            output_per_mtok: 0.30,
+            input_per_mtok: 0.25,
+            output_per_mtok: 1.50,
         };
     }
-    if model_lower.contains("gemini") && model_lower.contains("pro") {
+    if model_lower.contains("gemini-3.5-flash-lite") {
         return TokenPricing {
-            input_per_mtok: 1.25,
-            output_per_mtok: 5.0,
+            input_per_mtok: 0.30,
+            output_per_mtok: 2.50,
+        };
+    }
+    // Rates through 2026-12-31, rising to $1.50 / $7.50 on 2027-01-01
+    if model_lower.contains("gemini-3.6-flash") || model_lower.contains("gemini-3.8-flash") {
+        return TokenPricing {
+            input_per_mtok: 0.75,
+            output_per_mtok: 3.75,
+        };
+    }
+    // Prompts up to 200K tokens; longer prompts bill higher and are not modeled here
+    if model_lower.contains("gemini-3.1-pro") {
+        return TokenPricing {
+            input_per_mtok: 2.0,
+            output_per_mtok: 12.0,
         };
     }
 
@@ -209,22 +191,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn known_anthropic_models() {
-        let p = lookup_pricing("claude-opus-4-20250514", "anthropic");
-        assert_eq!(p.input_per_mtok, 15.0);
-        assert_eq!(p.output_per_mtok, 75.0);
+    fn retired_models_have_no_pricing() {
+        for (model, provider) in [
+            ("claude-opus-4-20250514", "anthropic"),
+            ("claude-opus-4-1-20250805", "anthropic"),
+            ("claude-3-opus-20240229", "anthropic"),
+            ("claude-3-5-haiku-20241022", "anthropic"),
+            ("claude-3-haiku-20240307", "anthropic"),
+            ("claude-3-5-sonnet-20241022", "anthropic"),
+            ("claude-3-7-sonnet-20250219", "anthropic"),
+            ("o1", "openai"),
+            ("o1-mini", "openai"),
+            ("o3-mini", "openai"),
+            ("o4-mini", "openai"),
+            ("gpt-4-turbo", "openai"),
+            ("gemini-2.0-flash", "google"),
+            ("gemini-1.5-pro", "google"),
+            ("gemini-2.5-flash", "google"),
+            ("gemini-2.5-pro", "google"),
+        ] {
+            assert_eq!(
+                lookup_pricing(model, provider),
+                TokenPricing::ZERO,
+                "retired model still priced: {model}"
+            );
+        }
+    }
 
-        let p = lookup_pricing("claude-sonnet-4-20250514", "anthropic");
-        assert_eq!(p.input_per_mtok, 3.0);
-        assert_eq!(p.output_per_mtok, 15.0);
-
-        let p = lookup_pricing("claude-3-5-haiku-20241022", "anthropic");
-        assert_eq!(p.input_per_mtok, 0.80);
-        assert_eq!(p.output_per_mtok, 4.0);
-
-        let p = lookup_pricing("claude-3-5-sonnet-20241022", "anthropic");
-        assert_eq!(p.input_per_mtok, 3.0);
-        assert_eq!(p.output_per_mtok, 15.0);
+    #[test]
+    fn opus_4_8_replacement_priced() {
+        let p = lookup_pricing("claude-opus-4-8", "anthropic");
+        assert_eq!(p.input_per_mtok, 5.0);
+        assert_eq!(p.output_per_mtok, 25.0);
     }
 
     #[test]
@@ -269,32 +267,38 @@ mod tests {
         let p = lookup_pricing("gpt-4o-mini", "openai");
         assert_eq!(p.input_per_mtok, 0.15);
 
-        let p = lookup_pricing("gpt-4-turbo", "openai");
-        assert_eq!(p.input_per_mtok, 10.0);
+        let p = lookup_pricing("gpt-5.6-sol", "openai");
+        assert_eq!(p.input_per_mtok, 4.0);
+        assert_eq!(p.output_per_mtok, 20.0);
 
-        let p = lookup_pricing("o1", "openai");
-        assert_eq!(p.input_per_mtok, 15.0);
-
-        let p = lookup_pricing("o1-mini", "openai");
-        assert_eq!(p.input_per_mtok, 3.0);
+        let p = lookup_pricing("gpt-5.6-terra", "openai");
+        assert_eq!(p.input_per_mtok, 2.0);
+        assert_eq!(p.output_per_mtok, 12.0);
 
         let p = lookup_pricing("o3", "openai");
         assert_eq!(p.input_per_mtok, 10.0);
-
-        let p = lookup_pricing("o3-mini", "openai");
-        assert_eq!(p.input_per_mtok, 1.10);
-
-        let p = lookup_pricing("o4-mini", "openai");
-        assert_eq!(p.input_per_mtok, 1.10);
     }
 
     #[test]
     fn known_google_models() {
-        let p = lookup_pricing("gemini-2.0-flash", "google");
-        assert_eq!(p.input_per_mtok, 0.075);
+        let p = lookup_pricing("gemini-3.6-flash", "google");
+        assert_eq!(p.input_per_mtok, 0.75);
+        assert_eq!(p.output_per_mtok, 3.75);
 
-        let p = lookup_pricing("gemini-1.5-pro", "google");
-        assert_eq!(p.input_per_mtok, 1.25);
+        let p = lookup_pricing("gemini-3.8-flash", "google");
+        assert_eq!(p.input_per_mtok, 0.75);
+
+        let p = lookup_pricing("gemini-3.5-flash-lite", "google");
+        assert_eq!(p.input_per_mtok, 0.30);
+        assert_eq!(p.output_per_mtok, 2.50);
+
+        let p = lookup_pricing("gemini-3.1-flash-lite", "google");
+        assert_eq!(p.input_per_mtok, 0.25);
+        assert_eq!(p.output_per_mtok, 1.50);
+
+        let p = lookup_pricing("gemini-3.1-pro-preview", "google");
+        assert_eq!(p.input_per_mtok, 2.0);
+        assert_eq!(p.output_per_mtok, 12.0);
     }
 
     #[test]
@@ -314,7 +318,7 @@ mod tests {
 
     #[test]
     fn local_providers_return_zero() {
-        let p = lookup_pricing("claude-sonnet-4-20250514", "ollama");
+        let p = lookup_pricing("claude-sonnet-5-5", "ollama");
         assert_eq!(p, TokenPricing::ZERO);
 
         let p = lookup_pricing("gpt-4o", "lmstudio");
@@ -340,8 +344,8 @@ mod tests {
         let p = lookup_pricing("gpt-4o-2024-08-06", "openai");
         assert_eq!(p.input_per_mtok, 2.50);
 
-        let p = lookup_pricing("o3-mini-2025-01-31", "openai");
-        assert_eq!(p.input_per_mtok, 1.10);
+        let p = lookup_pricing("claude-haiku-4-5-20251001", "anthropic");
+        assert_eq!(p.input_per_mtok, 1.0);
     }
 
     #[test]
