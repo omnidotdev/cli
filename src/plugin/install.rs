@@ -3,10 +3,16 @@ use std::path::Path;
 use crate::plugin::{PluginDiscovery, PluginManifest, registry};
 
 /// Embedded plugin registry (offline fallback)
-const REGISTRY: &[(&str, &str)] = &[(
-    "beacon",
-    include_str!("../../examples/plugins/beacon/plugin.toml"),
-)];
+const REGISTRY: &[(&str, &str)] = &[
+    (
+        "beacon",
+        include_str!("../../examples/plugins/beacon/plugin.toml"),
+    ),
+    (
+        "halcyon",
+        include_str!("../../examples/plugins/halcyon/plugin.toml"),
+    ),
+];
 
 /// Detect the available system package manager
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -161,6 +167,7 @@ fn write_manifest(target: &Path, manifest_toml: &str) -> anyhow::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::plugin::PluginType;
 
     #[test]
     fn registry_contains_known_plugins() {
@@ -169,6 +176,36 @@ mod tests {
                 .unwrap_or_else(|e| panic!("invalid manifest for '{name}': {e}"));
             assert_eq!(manifest.name, *name);
         }
+    }
+
+    #[test]
+    fn halcyon_manifest_delegates_to_the_halcyon_binary() {
+        let (_, toml_str) = REGISTRY
+            .iter()
+            .find(|(name, _)| *name == "halcyon")
+            .expect("halcyon is in the registry");
+        let manifest: PluginManifest = toml::from_str(toml_str).unwrap();
+
+        assert_eq!(manifest.plugin_type, PluginType::Bin);
+        assert_eq!(manifest.bin.as_deref(), Some("halcyon"));
+        assert!(manifest.commands.contains_key("check"));
+
+        let packages = manifest
+            .packages
+            .as_ref()
+            .expect("halcyon has package hints");
+        assert_eq!(
+            packages.homebrew.as_deref(),
+            Some("omnidotdev/tap/halcyon-cli")
+        );
+        assert_eq!(packages.aur.as_deref(), Some("omnidotdev-halcyon-cli-bin"));
+
+        // `omni halcyon check ...` runs `halcyon check ...`
+        let (bin, args) =
+            crate::plugin::resolve_bin_and_args(&manifest, &["check", "https://example.com"])
+                .unwrap();
+        assert_eq!(bin, "halcyon");
+        assert_eq!(args, ["check", "https://example.com"]);
     }
 
     #[test]

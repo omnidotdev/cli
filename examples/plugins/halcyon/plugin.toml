@@ -1,0 +1,12 @@
+name = "halcyon"
+version = "0.1.0"
+description = "Check a site or preview deployment with Halcyon"
+type = "bin"
+bin = "halcyon"
+
+[packages]
+aur = "omnidotdev-halcyon-cli-bin"
+homebrew = "omnidotdev/tap/halcyon-cli"
+
+[commands.check]
+description = "Audit a URL; exits 0 on pass, 1 on fail, 2 on error (reads HALCYON_API_KEY)"
