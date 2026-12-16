@@ -99,9 +99,13 @@ impl Project {
 
 /// Find the git repository root from a directory.
 fn find_git_root(start: &Path) -> Option<PathBuf> {
+    // Find the repository from the directory alone: an inherited GIT_DIR (set
+    // inside git hooks, for one) would point at another repository
     let output = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
         .current_dir(start)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
         .output()
         .ok()?;
 
@@ -120,6 +124,8 @@ fn get_git_root_commit(repo_path: &Path) -> anyhow::Result<String> {
     let output = Command::new("git")
         .args(["rev-list", "--max-parents=0", "--all"])
         .current_dir(repo_path)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_WORK_TREE")
         .output()?;
 
     if !output.status.success() {
