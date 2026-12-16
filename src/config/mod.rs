@@ -449,8 +449,12 @@ pub struct AgentConfig {
     #[serde(default = "AgentConfig::default_manifold_url")]
     pub manifold_url: String,
 
-    /// Provider definitions.
-    #[serde(default = "AgentConfig::default_providers")]
+    /// Provider definitions. Entries in a config file add to or replace the
+    /// built-in providers rather than hiding them.
+    #[serde(
+        default = "AgentConfig::default_providers",
+        deserialize_with = "deserialize_providers"
+    )]
     pub providers: HashMap<String, ProviderConfig>,
 
     /// Agent definitions.
@@ -460,6 +464,21 @@ pub struct AgentConfig {
     /// Known models with provider associations.
     #[serde(default = "AgentConfig::default_models")]
     pub models: Vec<ModelInfo>,
+}
+
+/// Read `[agent.providers]` on top of the built-in providers, so a config
+/// that names one provider keeps every other default.
+fn deserialize_providers<'de, D>(
+    deserializer: D,
+) -> Result<HashMap<String, ProviderConfig>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let mut providers = registry::default_providers();
+    providers.extend(HashMap::<String, ProviderConfig>::deserialize(
+        deserializer,
+    )?);
+    Ok(providers)
 }
 
 impl AgentConfig {
@@ -854,6 +873,40 @@ mod tests {
         assert!(config.providers.contains_key("anthropic"));
         assert!(config.providers.contains_key("openai"));
         assert!(config.providers.contains_key("ollama"));
+    }
+
+    #[test]
+    fn configured_providers_add_to_the_defaults() {
+        let config: Config = toml::from_str(
+            "[agent.providers.local]\ntype = \"openai\"\nbase_url = \"http://127.0.0.1:8080/v1\"\n",
+        )
+        .unwrap();
+        let providers = &config.agent.providers;
+        assert_eq!(
+            providers.get("local").unwrap().base_url.as_deref(),
+            Some("http://127.0.0.1:8080/v1")
+        );
+        for name in ["anthropic", "openai", "synapse", "ollama"] {
+            assert!(providers.contains_key(name), "{name} missing");
+        }
+    }
+
+    #[test]
+    fn configured_provider_overrides_its_default() {
+        let config: Config = toml::from_str(
+            "[agent.providers.ollama]\ntype = \"openai\"\nbase_url = \"http://gpu-box:11434/v1\"\n",
+        )
+        .unwrap();
+        assert_eq!(
+            config
+                .agent
+                .providers
+                .get("ollama")
+                .unwrap()
+                .base_url
+                .as_deref(),
+            Some("http://gpu-box:11434/v1")
+        );
     }
 
     #[test]
