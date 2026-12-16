@@ -210,8 +210,7 @@ fn is_git_repository(dir: &Path) -> bool {
         .args(["rev-parse", "--git-dir"])
         .current_dir(dir)
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|o| o.status.success())
 }
 
 /// Get the current git branch.

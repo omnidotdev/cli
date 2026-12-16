@@ -149,7 +149,7 @@ impl MemoryManager {
             store.items.into_iter().partition(|i| i.pinned);
 
         // Sort unpinned by access recency
-        unpinned.sort_by(|a, b| b.accessed_at.cmp(&a.accessed_at));
+        unpinned.sort_by_key(|a| std::cmp::Reverse(a.accessed_at));
 
         // Combine: pinned first, then recent
         let mut result = pinned;

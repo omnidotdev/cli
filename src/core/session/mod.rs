@@ -319,7 +319,7 @@ impl SessionManager {
         }
 
         // Sort by updated time, newest first
-        sessions.sort_by(|a, b| b.time.updated.cmp(&a.time.updated));
+        sessions.sort_by_key(|a| std::cmp::Reverse(a.time.updated));
         Ok(sessions)
     }
 
