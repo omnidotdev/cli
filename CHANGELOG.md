@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+### Patch Changes
+
+- [#71](https://github.com/omnidotdev/cli/pull/71) [`f8c99e2`](https://github.com/omnidotdev/cli/commit/f8c99e27676dd0561d3e982addb134d3969df6e8) Thanks [@coopbri](https://github.com/coopbri)! - Adding a provider under `[agent.providers]` in your config no longer hides the built-in providers: your entries now add to them or override the ones with the same name.
+
 ## 0.7.0
 
 ### Minor Changes
