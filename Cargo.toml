@@ -43,8 +43,8 @@ axum = "0.8"
 tokio = { version = "1", features = ["full"] }
 tower = "0.5"
 tower-http = { version = "0.6", features = ["cors", "trace"] }
-utoipa = { version = "5", features = ["axum_extras"] }
-utoipa-swagger-ui = { version = "9", features = ["axum"] }
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-swagger-ui = { version = "10", features = ["axum"] }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -61,7 +61,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Config
 directories = "6"
-dirs = "6"
+dirs = "7"
 toml = "1"
 
 # Async utilities
@@ -86,11 +86,11 @@ pin-project-lite = "0.2"
 tokio-stream = "0.1"
 
 # File watching
-notify = "8"
+notify = "9"
 ignore = "0.4"
 
 # Diff
-similar = "2.7"
+similar = "3.0"
 
 # Regex for HTML parsing
 regex = "1"
@@ -102,7 +102,7 @@ rpassword = "7"
 hex = "0.4"
 chrono = { version = "0.4.43", features = ["serde"] }
 parking_lot = "0.12.5"
-ulid = "1"
+ulid = "3"
 indexmap = "2"
 
 # LSP integration
