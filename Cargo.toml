@@ -42,7 +42,7 @@ pulldown-cmark = "0.13"
 axum = "0.8"
 tokio = { version = "1", features = ["full"] }
 tower = "0.5"
-tower-http = { version = "0.6", features = ["cors", "trace"] }
+tower-http = { version = "0.7", features = ["cors", "trace"] }
 utoipa = { version = "5", features = ["axum_extras"] }
 utoipa-swagger-ui = { version = "9", features = ["axum"] }
 
@@ -101,7 +101,7 @@ rand = "0.10"
 rpassword = "7"
 hex = "0.4"
 chrono = { version = "0.4.43", features = ["serde"] }
-parking_lot = "0.12.5"
+parking_lot = "0.13.0"
 ulid = "1"
 indexmap = "2"
 
